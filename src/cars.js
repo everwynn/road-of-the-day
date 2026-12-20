@@ -100,10 +100,22 @@ function plateParts(front, rear, w = 0.42, h = 0.11) {
   ];
 }
 
-function exhaustParts(xs, y, z, r = 0.05, len = 0.18, seg = 8) {
-  return xs.map((x) => ({
-    g: ['cyl', r, r, len, seg], m: 'rim', p: [x, y, z], r: [Math.PI / 2, 0, 0], tag: 'exhaust',
-  }));
+// 圆管排气：外层金属管 + 略微突出的深色内腔口，让尾端呈现「亮环 + 暗孔」
+function exhaustPipe(x, y, z, { r = 0.056, len = 0.18, seg = 10, mat = 'exhaust', innerMat = 'trim', innerRatio = 0.72 } = {}) {
+  const innerLen = len * 1.02;
+  const tipEnd = z + len / 2 + 0.004;
+  return [
+    { g: ['cyl', r, r, len, seg], m: mat, p: [x, y, z], r: [Math.PI / 2, 0, 0], tag: 'exhaust' },
+    { g: ['cyl', r * innerRatio, r * innerRatio, innerLen, seg], m: innerMat, p: [x, y, tipEnd - innerLen / 2], r: [Math.PI / 2, 0, 0], tag: 'exhaustTip' },
+  ];
+}
+
+// 矩形排气罩（SUV 双边风格）：外层矩形镀铬罩 + 圆形尾口内腔
+function exhaustShroud(x, y, z, { w = 0.22, h = 0.1, depth = 0.08, tipR = 0.038, tipLen = 0.03, mat = 'exhaust', innerMat = 'trim' } = {}) {
+  return [
+    { g: ['box', w, h, depth], m: mat, p: [x, y, z], tag: 'exhaust' },
+    { g: ['cyl', tipR, tipR, tipLen, 10], m: innerMat, p: [x, y, z + depth / 2 + 0.002], r: [Math.PI / 2, 0, 0], tag: 'exhaustTip' },
+  ];
 }
 
 function handleParts(x, y, z, w = 0.035, h = 0.035, d = 0.16) {
@@ -120,6 +132,8 @@ export const CAR_MODEL_DEFS = [
     skinRepeat: { body: [0.55, 0.55], roof: [0.6, 0.6] },
     // 车灯：灯位由 head 部件决定，射程/光池按轿车中等水平
     lights: { range: 38, angle: 0.46, poolLength: 16, nearWidth: 2.0, farWidth: 8.6, intensity: 1.0 },
+    // 高位刹车灯：后备箱上沿 / 后窗下沿细灯条
+    brake: { g: ['box', 0.52, 0.04, 0.035], p: [0, 0.95, 1.4] },
     parts: [
       // 三厢车身：主体 + 引擎盖 + 后备箱
       { g: ['box', 1.9, 0.5, 4.5], m: 'body', p: [0, 0.62, 0] },
@@ -145,7 +159,8 @@ export const CAR_MODEL_DEFS = [
       ...mirrorParts(1.0, 1.0, -0.82),
       ...handleParts(0.96, 0.8, 0.15),
       ...plateParts([0, 0.43, -2.325], [0, 0.46, 2.325]),
-      ...exhaustParts([0.55], 0.3, 2.3),
+      // 右单出镀铬圆管（家用轿车常见布局）
+      ...exhaustPipe(0.55, 0.3, 2.3, { r: 0.056, len: 0.18 }),
       ...wheelParts([-0.86, 0.86], [-1.42, 1.38], 0.37, 0.26),
       ...archParts([-0.97, 0.97], [-1.42, 1.38], 0.72, 0.96),
       ...roofRack(1.44, 0.31, 1.62, 0.24, 1.34, 0.62),
@@ -161,6 +176,8 @@ export const CAR_MODEL_DEFS = [
     skinRepeat: { body: [0.52, 0.52], roof: [0.56, 0.56] },
     // SUV 灯位更高，照射更远、光池更长更宽
     lights: { range: 44, angle: 0.44, poolLength: 18, nearWidth: 2.2, farWidth: 9.4, intensity: 1.07 },
+    // 高位刹车灯：车顶后缘扰流板下沿宽灯条
+    brake: { g: ['box', 0.7, 0.045, 0.05], p: [0, 1.7, 1.475] },
     parts: [
       // 高车身 + 引擎盖 + 下包围
       { g: ['box', 2.0, 0.58, 4.45], m: 'body', p: [0, 0.88, 0] },
@@ -185,7 +202,9 @@ export const CAR_MODEL_DEFS = [
       ...mirrorParts(1.06, 1.28, -1.02, 0.18, 0.1, 0.1),
       ...handleParts(1.005, 1.02, 0.15, 0.035, 0.04, 0.17),
       ...plateParts([0, 0.55, -2.335], [0, 0.62, 2.335]),
-      ...exhaustParts([-0.55], 0.36, 2.3, 0.05, 0.2),
+      // 双边矩形镀铬排气罩（SUV 常见双边装饰口）
+      ...exhaustShroud(-0.62, 0.38, 2.31),
+      ...exhaustShroud(0.62, 0.38, 2.31),
       ...wheelParts([-0.88, 0.88], [-1.42, 1.42], 0.44, 0.3),
       ...archParts([-1.04, 1.04], [-1.42, 1.42], 0.86, 1.08, 0.12, 0.18),
       ...roofRack(1.84, 0.3, 2.02, 0.26, 1.4, 0.68),
@@ -201,6 +220,8 @@ export const CAR_MODEL_DEFS = [
     skinRepeat: { body: [0.58, 0.58], roof: [0.66, 0.66] },
     // 跑车灯位最低趴：射程最短，但光束更宽更扁
     lights: { range: 32, angle: 0.5, poolLength: 13.5, nearWidth: 2.1, farWidth: 9.0, intensity: 0.95 },
+    // 高位刹车灯：尾翼后缘下方细灯条
+    brake: { g: ['box', 0.56, 0.03, 0.03], p: [0, 0.893, 2.245] },
     parts: [
       // 低趴楔形车身：长引擎盖 + 后甲板
       { g: ['box', 1.96, 0.36, 4.55], m: 'body', p: [0, 0.5, 0] },
@@ -231,7 +252,9 @@ export const CAR_MODEL_DEFS = [
       ...mirrorParts(0.99, 0.86, -0.32, 0.15, 0.075, 0.09),
       ...handleParts(0.985, 0.62, 0.35, 0.03, 0.03, 0.14),
       ...plateParts([0, 0.57, -2.305], [0, 0.52, 2.3], 0.4, 0.1),
-      ...exhaustParts([-0.42, 0.42], 0.3, 2.29, 0.045, 0.16),
+      // 中置双出大口径圆管（性能跑车典型布局）
+      ...exhaustPipe(-0.13, 0.32, 2.31, { r: 0.062, len: 0.18 }),
+      ...exhaustPipe(0.13, 0.32, 2.31, { r: 0.062, len: 0.18 }),
       ...wheelParts([-0.88, 0.88], [-1.48, 1.44], 0.34, 0.3),
       ...archParts([-1.02, 1.02], [-1.48, 1.44], 0.67, 0.92, 0.09, 0.12),
       ...roofRack(1.16, 0.84, 1.33, 0.16, 1.16, 0.56),
@@ -247,6 +270,8 @@ export const CAR_MODEL_DEFS = [
     skinRepeat: { body: [0.5, 0.5], roof: [0.54, 0.54] },
     // 越野车圆灯位置最高：射程最远、光池最长、亮度最高
     lights: { range: 46, angle: 0.48, poolLength: 19, nearWidth: 2.4, farWidth: 9.6, intensity: 1.12 },
+    // 高位刹车灯：车顶后缘窄灯条（硬派越野常置于尾门/车顶后沿）
+    brake: { g: ['box', 0.46, 0.055, 0.05], p: [0, 1.835, 1.54] },
     parts: [
       // 高离地车身 + 引擎盖
       { g: ['box', 2.0, 0.62, 4.15], m: 'body', p: [0, 1.0, 0] },
@@ -280,7 +305,8 @@ export const CAR_MODEL_DEFS = [
       ...mirrorParts(1.03, 1.38, -1.1, 0.18, 0.12, 0.1),
       ...handleParts(1.01, 1.08, 0.1, 0.04, 0.045, 0.16),
       ...plateParts([0, 0.78, -2.25], [-0.62, 0.78, 2.25]),
-      ...exhaustParts([-0.7], 0.55, 2.18, 0.05, 0.18),
+      // 右后高置哑光暗色单出（硬派越野涉水风格）
+      ...exhaustPipe(0.68, 0.58, 2.16, { r: 0.06, len: 0.18, mat: 'trim', innerMat: 'exhaustDark' }),
       ...wheelParts([-0.9, 0.9], [-1.32, 1.3], 0.46, 0.34),
       ...archParts([-1.06, 1.06], [-1.32, 1.3], 0.88, 1.16, 0.12, 0.18),
       ...roofRack(1.97, 0.22, 2.16, 0.26, 1.46, 0.7),

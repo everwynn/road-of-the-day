@@ -39,6 +39,13 @@ import {
   LIGHT_TUNING, headlightsOn, headlightSpec, poolHalfWidth, poolRowDistances, poolAlpha, spotIntensity,
   beamVolumeSpec, beamVolumeAlpha, beamVolumeShown,
 } from './headlights.js';
+import {
+  BRAKE_TUNING, brakeLampSpec, brakeDemand, nextBrakeFade, tailBrakeColor, brakeLampColor,
+} from './rearlights.js';
+import {
+  EXHAUST_TUNING, exhaustTips, exhaustIntensity, exhaustSpawnInterval,
+} from './exhaust.js';
+import { driverViewSpec, cockpitParts } from './driveview.js';
 
 const audio = createAudio();
 
@@ -161,6 +168,7 @@ const fog = new THREE.Fog(0xc6e7f8, 60, 330);
 scene.fog = fog;
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1500);
 const lookTarget = new THREE.Vector3();
+const driveEye = new THREE.Vector3();
 
 function applySize() {
   const w = window.innerWidth;
@@ -472,15 +480,23 @@ const paintMats = {
   trim: new THREE.MeshLambertMaterial({ color: 0x30343c }),
   rim: new THREE.MeshLambertMaterial({ color: 0xc7ced8 }),
   plate: new THREE.MeshLambertMaterial({ color: 0xe8edf2 }),
+  exhaust: new THREE.MeshLambertMaterial({ color: 0xc9ced6 }),
+  exhaustDark: new THREE.MeshLambertMaterial({ color: 0x1a1c1f }),
+  brake: new THREE.MeshBasicMaterial({ color: BRAKE_TUNING.lampOffColor }),
 };
 // 内置车型：按部件表动态构建车体（纯外观，不改碰撞盒与车速）
 const carModelRoot = new THREE.Group();
 const carRack = new THREE.Group();
 // 车灯骨架独立挂在 scene 上：车头视角隐藏车身时，聚光灯仍能照亮前路
 const carLights = new THREE.Group();
+// 主驾引擎盖视角座舱组（引擎盖/仪表台/雨刷/A 柱）：仅第一人称显示，与车身同姿态
+const carCockpit = new THREE.Group();
+carCockpit.visible = false;
+let cockpitSpec = null;
+let brakeLamps = [];
 let wheels = [];
 car.add(carModelRoot, carRack);
-scene.add(car, carLights);
+scene.add(car, carLights, carCockpit);
 
 // ---------- 车灯：真实聚光灯 ×2 + 沿路渐隐光池 ----------
 const BEAM_Y = 0.08;
@@ -488,6 +504,10 @@ let activeLightSpec = null;
 let spotLights = [];
 let beamVolumes = [];
 let beamFade = 0;
+// 刹车灯状态：主尾灯基准色（由涂装决定，刹车时叠加增亮）与平滑亮灭系数
+let tailBaseColor = 0xff4a3a;
+let brakeFade = 0;
+let braking = false;
 
 // 光池贴图：白色 + alpha 遮罩，形状由 poolAlpha 决定（近亮远暗、边缘羽化、双灯热区）
 function makeBeamTexture() {
@@ -693,6 +713,153 @@ function updateHeadlights(dt) {
   for (const mesh of beamVolumes) mesh.visible = showVolume;
 }
 
+// 刹车灯每帧：踩刹车（↓/S/触屏减速）、正面撞停、撞击瞬间与终点均点亮；松开后平滑回落
+function updateBrakes(dt) {
+  braking = !state.photoMode && brakeDemand({
+    pressing: state.started && !state.finished && !state.paused && !state.guideOpen && !state.resultOpen && keys.down,
+    frontBlocked: state.frontBlocked,
+    finished: state.finished || state.finishing,
+    hitTimer: state.hitTimer,
+  });
+  brakeFade = nextBrakeFade(brakeFade, braking, dt);
+  paintMats.tail.color.setHex(tailBrakeColor(tailBaseColor, brakeFade));
+  paintMats.brake.color.setHex(brakeLampColor(brakeFade));
+}
+
+// ---------- 尾气：单 Points 粒子池（挂在 car 上，随车体局部坐标向后飘散、上浮渐隐） ----------
+const exhaustPos = new Float32Array(EXHAUST_TUNING.maxParticles * 3);
+const exhaustSize = new Float32Array(EXHAUST_TUNING.maxParticles);
+const exhaustAlpha = new Float32Array(EXHAUST_TUNING.maxParticles);
+const exhaustGeo = new THREE.BufferGeometry();
+exhaustGeo.setAttribute('position', new THREE.BufferAttribute(exhaustPos, 3));
+exhaustGeo.setAttribute('aSize', new THREE.BufferAttribute(exhaustSize, 1));
+exhaustGeo.setAttribute('aAlpha', new THREE.BufferAttribute(exhaustAlpha, 1));
+exhaustGeo.setDrawRange(0, 0);
+// 点精灵：按相机距离换算粒径（透视一致），柔边圆盘 + 逐粒子 alpha，普通混合避免雾团发白发光
+const exhaustMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: {
+    uColor: { value: new THREE.Color(EXHAUST_TUNING.color) },
+    uHeight: { value: 720 },
+  },
+  vertexShader: `
+    attribute float aSize;
+    attribute float aAlpha;
+    uniform float uHeight;
+    varying float vAlpha;
+    void main() {
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = min(64.0, aSize * projectionMatrix[1][1] * uHeight * 0.5 / max(0.5, -mv.z));
+      vAlpha = aAlpha;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uColor;
+    varying float vAlpha;
+    void main() {
+      float d = length(gl_PointCoord - vec2(0.5));
+      if (d > 0.5 || vAlpha <= 0.002) discard;
+      float soft = smoothstep(0.5, 0.1, d);
+      gl_FragColor = vec4(uColor, vAlpha * soft);
+    }
+  `,
+});
+const exhaustPoints = new THREE.Points(exhaustGeo, exhaustMat);
+exhaustPoints.frustumCulled = false;
+exhaustPoints.renderOrder = 2;
+exhaustPoints.visible = false;
+car.add(exhaustPoints);
+
+let exhaustTipsLocal = [];
+let exhaustTimers = [];
+let exhaustParticles = [];
+const exhaustRandom = (min, max) => min + Math.random() * (max - min);
+
+// 按车型重建尾口列表与计时器（切换车型 / 重开一局时清空已有粒子）
+function resetExhaustForModel(def) {
+  const tips = exhaustTips(def);
+  exhaustTipsLocal = tips.length ? tips : exhaustTips(getCarModel('sedan'));
+  exhaustTimers = exhaustTipsLocal.map(() => Math.random() * EXHAUST_TUNING.intervalMax);
+  exhaustParticles = [];
+  exhaustGeo.setDrawRange(0, 0);
+  exhaustPoints.visible = false;
+}
+
+// 在尾口处投放一颗尾气粒子：随机抖动位置与速度，初始尺寸/透明度随强度缩放
+function spawnExhaustParticle(tip, intensity) {
+  if (exhaustParticles.length >= EXHAUST_TUNING.maxParticles) return;
+  const T = EXHAUST_TUNING;
+  const scale = 0.55 + 0.45 * intensity;
+  exhaustParticles.push({
+    x: tip.x + (Math.random() - 0.5) * 0.03,
+    y: tip.y + (Math.random() - 0.5) * 0.02,
+    z: tip.z + 0.015,
+    vx: (Math.random() - 0.5) * T.spreadX,
+    vy: T.riseSpeed * (0.75 + Math.random() * 0.5),
+    vz: exhaustRandom(T.backSpeedMin, T.backSpeedMax),
+    age: 0,
+    life: exhaustRandom(T.lifeMin, T.lifeMax),
+    size: exhaustRandom(T.sizeMin, T.sizeMax) * scale,
+    alpha: T.alpha * (0.55 + 0.45 * intensity) * (0.75 + Math.random() * 0.25),
+  });
+}
+
+// 每帧推进尾气：粒子向后上飘散并渐隐，按强度计算生成间隔在各尾口补充
+function updateExhaust(dt) {
+  const intensity = exhaustIntensity({
+    speed: state.speed,
+    accelerating: keys.up,
+    weather: state.weather,
+    lowSpec: lowSpecEnabled,
+  });
+  let alive = 0;
+  const drag = 1 - Math.min(1, dt * 1.2);
+  for (const p of exhaustParticles) {
+    p.age += dt;
+    if (p.age >= p.life) continue;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.z += p.vz * dt;
+    p.vx *= drag;
+    exhaustParticles[alive++] = p;
+  }
+  exhaustParticles.length = alive;
+
+  const interval = exhaustSpawnInterval(intensity);
+  if (Number.isFinite(interval)) {
+    for (let i = 0; i < exhaustTipsLocal.length; i++) {
+      exhaustTimers[i] -= dt;
+      let guard = 0;
+      while (exhaustTimers[i] <= 0 && exhaustParticles.length < EXHAUST_TUNING.maxParticles && guard < 3) {
+        spawnExhaustParticle(exhaustTipsLocal[i], intensity);
+        exhaustTimers[i] += interval;
+        guard++;
+      }
+      if (exhaustTimers[i] < 0) exhaustTimers[i] = 0;
+    }
+  }
+
+  // 写入点缓冲：寿命前段快速扩散，后段渐隐（pow 曲线避免硬消失）
+  const count = Math.min(exhaustParticles.length, EXHAUST_TUNING.maxParticles);
+  for (let i = 0; i < count; i++) {
+    const p = exhaustParticles[i];
+    const k = Math.min(1, p.age / p.life);
+    exhaustPos[i * 3] = p.x;
+    exhaustPos[i * 3 + 1] = p.y;
+    exhaustPos[i * 3 + 2] = p.z;
+    exhaustSize[i] = p.size * (0.55 + 1.55 * k);
+    exhaustAlpha[i] = p.alpha * Math.pow(1 - k, 1.4) * Math.min(1, 0.35 + k * 6);
+  }
+  exhaustGeo.setDrawRange(0, count);
+  if (count > 0) {
+    exhaustGeo.attributes.position.needsUpdate = true;
+    exhaustGeo.attributes.aSize.needsUpdate = true;
+    exhaustGeo.attributes.aAlpha.needsUpdate = true;
+  }
+}
+
 // 梯形棱柱：底面（y=0）长 bottomD，顶面（y=h）长 topD 且中心偏移 offsetZ；
 // 用于座舱玻璃，让前挡风与后窗形成真实斜率而不是方盒
 function makeTrapGeometry(w, h, bottomD, topD, offsetZ) {
@@ -730,6 +897,7 @@ function makeCarPartGeometry(spec) {
   const [kind, ...dims] = spec.g;
   if (kind === 'cyl') return new THREE.CylinderGeometry(dims[0], dims[1], dims[2], dims[3] || 10);
   if (kind === 'plane') return new THREE.PlaneGeometry(dims[0], dims[1]);
+  if (kind === 'torus') return new THREE.TorusGeometry(dims[0], dims[1], dims[2] || 8, dims[3] || 18);
   if (kind === 'trap') return makeTrapGeometry(dims[0], dims[1], dims[2], dims[3], dims[4] || 0);
   return new THREE.BoxGeometry(dims[0], dims[1], dims[2]);
 }
@@ -775,7 +943,7 @@ function applyWorldScaleUV(geo, spec) {
 }
 
 function disposeCarModel() {
-  for (const group of [carModelRoot, carRack, carLights]) {
+  for (const group of [carModelRoot, carRack, carLights, carCockpit]) {
     while (group.children.length) {
       const child = group.children[group.children.length - 1];
       group.remove(child);
@@ -787,6 +955,8 @@ function disposeCarModel() {
   wheels = [];
   spotLights = [];
   beamVolumes = [];
+  brakeLamps = [];
+  cockpitSpec = null;
 }
 
 // 把同材质的静态部件合并成一个网格：逐件生成几何 → 贴图 UV → 归一为非索引并烘入位置/旋转 → 一次 merge
@@ -819,6 +989,50 @@ function buildMergedCarMesh(specs, materialName) {
   return new THREE.Mesh(merged, paintMats[materialName] || paintMats.trim);
 }
 
+// 主驾座舱：按材质分桶合批渲染（车身色件复用涂装材质，换色/车贴自动同步；方向盘等深色附件入 trim；银色饰件入 rim）
+function buildCockpit(def) {
+  const view = driverViewSpec(def);
+  cockpitSpec = view;
+  const groups = cockpitParts(view);
+  for (const mat of ['body', 'trim', 'rim']) {
+    if (!groups[mat].length) continue;
+    const mesh = buildMergedCarMesh(groups[mat], mat);
+    if (mesh) carCockpit.add(mesh);
+  }
+  // A 柱：BoxGeometry 从 (0,1,0) 旋转对齐到 from→to，摆在中点
+  const up = new THREE.Vector3(0, 1, 0);
+  const from = new THREE.Vector3();
+  const to = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const unit = new THREE.Vector3(1, 1, 1);
+  const matrix = new THREE.Matrix4();
+  const pillarGeos = [];
+  for (const pl of view.pillars) {
+    from.set(pl.from[0], pl.from[1], pl.from[2]);
+    to.set(pl.to[0], pl.to[1], pl.to[2]);
+    dir.subVectors(to, from);
+    const len = dir.length();
+    if (len < 1e-6) continue;
+    const geo = new THREE.BoxGeometry(0.042, len, 0.042);
+    quat.setFromUnitVectors(up, dir.normalize());
+    mid.addVectors(from, to).multiplyScalar(0.5);
+    geo.applyMatrix4(matrix.compose(mid, quat, unit));
+    pillarGeos.push(geo);
+  }
+  if (pillarGeos.length) {
+    const merged = pillarGeos.length > 1 ? mergeGeometries(pillarGeos, false) : pillarGeos[0];
+    if (merged) {
+      if (merged !== pillarGeos[0]) for (const g of pillarGeos) g.dispose();
+      carCockpit.add(new THREE.Mesh(merged, paintMats.trim));
+    } else {
+      for (const g of pillarGeos) g.dispose();
+    }
+  }
+  carCockpit.visible = false;
+}
+
 function buildCarModel(modelId) {
   disposeCarModel();
   const def = getCarModel(modelId);
@@ -844,6 +1058,17 @@ function buildCarModel(modelId) {
     carModelRoot.add(mesh);
     wheels.push(mesh);
   }
+  // 高位刹车灯：按车型单独合批成一个自发光网格（专属 brake 材质，不占 parts 材质桶）
+  const brakeSpec = brakeLampSpec(def);
+  if (brakeSpec) {
+    const lamp = buildMergedCarMesh([brakeSpec], 'brake');
+    if (lamp) {
+      carModelRoot.add(lamp);
+      brakeLamps.push(lamp);
+    }
+  }
+  buildCockpit(def);
+  resetExhaustForModel(def);
   carShadow.scale.set(def.shadow[0], def.shadow[1], 1);
   return def;
 }
@@ -878,7 +1103,9 @@ function applyPaint(id) {
   paintMats.roof.color.setHex(paint.roof);
   paintMats.cabin.color.setHex(paint.cabin);
   paintMats.wheel.color.setHex(paint.wheel);
-  paintMats.tail.color.setHex(paint.tail);
+  // 主尾灯基准色由涂装决定；刹车增亮以它为基准叠加，换涂装时保持当前亮度系数不闪回
+  tailBaseColor = paint.tail;
+  paintMats.tail.color.setHex(tailBrakeColor(tailBaseColor, brakeFade));
   paintMats.head.color.setHex(paint.head);
   paintMats.rack.color.setHex(paint.rackColor);
   carRack.visible = Boolean(paint.rack);
@@ -2076,6 +2303,9 @@ function resetWorld() {
   keys.left = keys.right = keys.up = keys.down = false;
   drag.id = null;
   drag.steer = 0;
+  braking = false;
+  brakeFade = 0;
+  paintMats.brake.color.setHex(BRAKE_TUNING.lampOffColor);
 
   const base = -CHUNK_LEN;
   chunks.forEach((c, i) => rebuildChunk(c, base + i * CHUNK_LEN));
@@ -2856,6 +3086,9 @@ function poseCarAndCamera(dt) {
   // 灯光骨架与车身同姿态（独立于 car，车头视角隐藏车身也不影响照明）
   carLights.position.copy(car.position);
   carLights.rotation.copy(car.rotation);
+  // 主驾座舱与车身同姿态（独立于 car，第一人称隐藏外观车身仍显示引擎盖/仪表台）
+  carCockpit.position.copy(car.position);
+  carCockpit.rotation.copy(car.rotation);
 
   // 相机
   const portrait = camera.aspect < 0.8;
@@ -2878,10 +3111,19 @@ function poseCarAndCamera(dt) {
       lookTarget.set(centerX(dist + 26) + state.lane * 0.55, 1.35, -26);
     }
     car.visible = true;
+    carCockpit.visible = false;
   } else {
-    camera.position.set(carX, 1.28, -0.4);
-    lookTarget.set(centerX(dist + 30) + state.lane * 0.6, 1.15, -30);
+    // 主驾引擎盖视角：左舵眼位随车身姿态变换，透过引擎盖/雨刷/A 柱看向前方
+    const view = cockpitSpec || driverViewSpec(getCarModel(profile.carModel));
+    driveEye.set(view.eye.x, view.eye.y, view.eye.z).applyEuler(car.rotation).add(car.position);
+    camera.position.copy(driveEye);
+    lookTarget.set(
+      centerX(dist + view.lookAhead) + state.lane * 0.6,
+      driveEye.y - view.lookDrop,
+      -view.lookAhead,
+    );
     car.visible = false;
+    carCockpit.visible = true;
   }
   // 拍照模式：以车身为枢轴 360° 环绕/缩放/调高度，并按地形与隧道空间约束相机
   if (state.photoMode) {
@@ -2905,6 +3147,8 @@ function poseCarAndCamera(dt) {
     lookTarget.set(fixed.look.x, fixed.look.y, fixed.look.z);
   }
   camera.lookAt(lookTarget);
+  // 主驾视角跟随车身侧倾/颠簸（追尾与拍照模式镜头保持稳定）
+  if (!chaseCam && cockpitSpec) camera.rotateZ(car.rotation.z * cockpitSpec.rollFollow);
   if (offroad && !state.photoMode && !lowSpecEnabled) {
     camera.position.x += Math.sin(state.time * 47) * 0.04 * bump;
     camera.position.y += Math.sin(state.time * 39) * 0.03 * bump;
@@ -3062,13 +3306,19 @@ function tick(now) {
   lastT = now;
   const dt = Math.min(Math.max(rawDt, 0), 0.05);
   const active = state.started && !state.paused && !state.finished && !state.guideOpen && !state.photoMode;
-  if (active) update(dt);
-  else if (state.photoMode) {
+  if (active) {
+    update(dt);
+    updateExhaust(dt);
+  } else if (state.photoMode) {
     poseCarAndCamera(dt);
     stepPhotoBackdrop();
   }
   syncWeatherFx();
   updateHeadlights(dt);
+  updateBrakes(dt);
+  // 尾气只在运行中显示（暂停/拍照/结算冻结画面时不显示定格粒子），并按画布像素高度换算点精灵粒径
+  exhaustPoints.visible = active && !lowSpecEnabled && exhaustParticles.length > 0;
+  exhaustMat.uniforms.uHeight.value = renderer.domElement.height;
   updateWeather(dt);
   audio.update(dt, { speed: state.speed, biome: state.biomeType, paused: !active });
   renderer.render(scene, camera);
@@ -3169,6 +3419,26 @@ window.__road = {
         poolLength: activeLightSpec ? activeLightSpec.pool.length : 0,
         lampHeight: activeLightSpec ? activeLightSpec.lampHeight : 0,
       },
+      brakes: {
+        braking,
+        fade: Number(brakeFade.toFixed(3)),
+        lamps: brakeLamps.length,
+        tailColor: `#${paintMats.tail.color.getHexString()}`,
+        lampColor: `#${paintMats.brake.color.getHexString()}`,
+      },
+      exhaust: {
+        tips: exhaustTipsLocal.length,
+        particles: exhaustParticles.length,
+        visible: exhaustPoints.visible,
+        intensity: Number(exhaustIntensity({
+          speed: state.speed, accelerating: keys.up, weather: state.weather, lowSpec: lowSpecEnabled,
+        }).toFixed(3)),
+      },
+      cockpit: {
+        visible: carCockpit.visible,
+        meshes: carCockpit.children.length,
+        eye: cockpitSpec ? { ...cockpitSpec.eye } : null,
+      },
       pixelRatio: Number(renderer.getPixelRatio().toFixed(2)),
       rainCount: activeRainCount,
       snowCount: activeSnowCount,
@@ -3239,4 +3509,6 @@ window.__road = {
   chunks,
   renderer,
   camera,
+  carCockpit,
+  exhaustPoints,
 };
