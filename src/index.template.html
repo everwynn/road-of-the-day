@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>今日公路 · Road of the Day</title>
+<meta name="description" content="每天同一条公路，跑完带走一张今天的明信片：田园、隧道、黄昏街区、沙漠绿洲与雪线山脉的 2.2km 低多边形 3D 漫游。">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Road of the Day">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMGIxMjIwIi8+PHBhdGggZD0iTTI1NiA0OTZDMjE2IDM2MCAyOTYgMjQwIDI1NiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZkMTY2IiBzdHJva2Utd2lkdGg9IjcyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMGIxMjIwIi8+PHBhdGggZD0iTTI1NiA0OTZDMjE2IDM2MCAyOTYgMjQwIDI1NiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZkMTY2IiBzdHJva2Utd2lkdGg9IjcyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=">
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E4%BB%8A%E6%97%A5%E5%85%AC%E8%B7%AF%20%C2%B7%20Road%20of%20the%20Day%22%2C%22short_name%22%3A%22Road%20of%20the%20Day%22%2C%22description%22%3A%22%E6%AF%8F%E5%A4%A9%E5%90%8C%E4%B8%80%E6%9D%A1%E5%85%AC%E8%B7%AF%E7%9A%84%E4%BD%8E%E5%A4%9A%E8%BE%B9%E5%BD%A2%203D%20%E6%BC%AB%E6%B8%B8%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230a0f18%22%2C%22theme_color%22%3A%22%230b1220%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMGIxMjIwIi8%2BPHBhdGggZD0iTTI1NiA0OTZDMjE2IDM2MCAyOTYgMjQwIDI1NiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZkMTY2IiBzdHJva2Utd2lkdGg9IjcyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4%3D%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%22%7D%2C%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9Ijk2IiBmaWxsPSIjMGIxMjIwIi8%2BPHBhdGggZD0iTTI1NiA0OTZDMjE2IDM2MCAyOTYgMjQwIDI1NiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZkMTY2IiBzdHJva2Utd2lkdGg9IjcyIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4%3D%22%2C%22sizes%22%3A%22any%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22maskable%22%7D%5D%7D">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f18; }
+  body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif; color: #fff; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  body.wallpaper #stage { cursor: none; }
+  #hud { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none; z-index: 5; font-size: 13px; letter-spacing: .02em; transition: opacity .4s ease; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: rgba(10, 16, 26, .42); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffd166; box-shadow: 0 0 10px rgba(255, 209, 102, .9); flex: none; }
+  .sep { opacity: .45; }
+  #biomeName { font-weight: 600; }
+  #trip { position: fixed; top: calc(56px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); padding: 8px 12px 9px; border-radius: 14px; background: rgba(10, 16, 26, .44); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 5; pointer-events: none; opacity: 0; transition: opacity .35s ease; font-size: 12px; font-variant-numeric: tabular-nums; }
+  body.started.trip-on:not(.wallpaper):not(.result-open):not(.guide-open) #trip { opacity: 1; }
+  .trip-top, .trip-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .trip-top { font-weight: 600; letter-spacing: .04em; }
+  .trip-top span:last-child { color: #ffe2a6; }
+  .trip-bar { margin: 6px 0 5px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+  #tripFill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd166, #ff9f5a); transition: width .18s linear; }
+  .trip-meta { font-size: 11px; opacity: .82; }
+  #hint { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; background: rgba(10, 16, 26, .36); border: 1px solid rgba(255, 255, 255, .1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; letter-spacing: .04em; color: rgba(255, 255, 255, .86); white-space: nowrap; pointer-events: none; z-index: 5; transition: opacity .4s ease; }
+  #paused { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 12px 22px; border-radius: 18px; background: rgba(10, 16, 26, .66); border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 14px; letter-spacing: .06em; z-index: 6; opacity: 0; pointer-events: none; transition: opacity .25s ease; text-align: center; }
+  #pausedInfo { margin-top: 5px; font-size: 11px; letter-spacing: .03em; opacity: .78; font-variant-numeric: tabular-nums; }
+  #pausedInfo:empty { display: none; }
+  body.paused #paused { opacity: 1; }
+  #muteTag { position: fixed; top: calc(122px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(10, 16, 26, .5); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; letter-spacing: .04em; color: rgba(255, 255, 255, .88); pointer-events: none; z-index: 6; opacity: 0; transition: opacity .25s ease; }
+  body.muted #muteTag { opacity: 1; }
+  #offroadTag { position: fixed; left: 50%; bottom: calc(62px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(122, 36, 24, .62); border: 1px solid rgba(255, 196, 176, .35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; letter-spacing: .04em; color: #ffe9e2; pointer-events: none; z-index: 6; opacity: 0; transition: opacity .2s ease; white-space: nowrap; }
+  body.offroad #offroadTag { opacity: 1; }
+  #crashTag { position: fixed; left: 50%; bottom: calc(102px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: rgba(120, 78, 18, .66); border: 1px solid rgba(255, 226, 168, .4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; letter-spacing: .04em; color: #fff3d6; pointer-events: none; z-index: 6; opacity: 0; transition: opacity .18s ease; white-space: nowrap; }
+  body.crash #crashTag { opacity: 1; }
+  #toast { position: fixed; left: 50%; top: calc(138px + env(safe-area-inset-top)); transform: translate(-50%, -8px); padding: 9px 18px; border-radius: 999px; background: rgba(10, 16, 26, .72); border: 1px solid rgba(255, 209, 102, .45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: #fff3d6; font-size: 13px; font-weight: 600; letter-spacing: .04em; white-space: nowrap; pointer-events: none; z-index: 9; opacity: 0; transition: opacity .25s ease, transform .25s ease; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  body.wallpaper #hud, body.wallpaper #hint, body.wallpaper #muteTag, body.wallpaper #offroadTag, body.wallpaper #crashTag, body.wallpaper #toast { opacity: 0; }
+  body:not(.started) #hint { opacity: 0; }
+  body.result-open #hud, body.result-open #hint, body.result-open #trip, body.result-open #touchUI, body.result-open #muteTag, body.result-open #offroadTag, body.result-open #crashTag, body.result-open #paused, body.result-open #toast { opacity: 0; visibility: hidden; }
+  #overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; background: linear-gradient(180deg, rgba(8, 16, 30, .28) 0%, rgba(8, 16, 30, .58) 100%); transition: opacity .6s ease; }
+  #overlay.hidden { opacity: 0; pointer-events: none; }
+  .card { max-width: 520px; text-align: center; text-shadow: 0 2px 18px rgba(0, 20, 40, .45); margin: auto; }
+  .eyebrow { margin: 0; font-size: 12px; letter-spacing: .3em; opacity: .85; text-indent: .3em; }
+  h1 { margin: 8px 0 10px; font-size: clamp(38px, 8vw, 64px); font-weight: 800; letter-spacing: .1em; text-indent: .1em; line-height: 1.1; }
+  .lead { margin: 0 auto; max-width: 430px; font-size: 14px; line-height: 1.7; opacity: .92; }
+  #dailyCard { margin: 16px auto 0; max-width: 430px; padding: 11px 14px; border-radius: 16px; background: rgba(10, 16, 26, .46); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-align: left; text-shadow: none; font-variant-numeric: tabular-nums; }
+  .daily-row { display: flex; justify-content: space-between; gap: 10px; }
+  .daily-row > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .daily-k { font-size: 11px; opacity: .62; letter-spacing: .06em; }
+  .daily-row strong { font-size: 14px; white-space: nowrap; }
+  .daily-sub { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 12px; opacity: .84; }
+  .road-modifier { margin: 9px 0 0; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 12px; letter-spacing: .04em; color: #ffe2a6; }
+  #overlay.hidden, .modal.hidden { opacity: 0; pointer-events: none; visibility: hidden; }
+  #startBtn, .primary-btn { padding: 12px 26px; border: none; border-radius: 999px; background: #ffd166; color: #1b2433; font-size: 15px; font-weight: 700; letter-spacing: .08em; font-family: inherit; cursor: pointer; box-shadow: 0 10px 28px rgba(0, 0, 0, .28); transition: transform .15s ease, box-shadow .15s ease; text-shadow: none; }
+  #startBtn:hover, .primary-btn:hover { transform: translateY(-1px) scale(1.03); box-shadow: 0 14px 32px rgba(0, 0, 0, .32); }
+  #startBtn:focus-visible, .primary-btn:focus-visible, .ghost-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .ghost-btn { padding: 11px 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .07); color: #fff; font-size: 13px; font-weight: 600; letter-spacing: .04em; font-family: inherit; cursor: pointer; text-shadow: none; transition: background .15s ease, transform .15s ease; }
+  .ghost-btn:hover { background: rgba(255, 255, 255, .15); transform: translateY(-1px); }
+  .overlay-actions, .modal-actions, .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+  .overlay-actions { margin-top: 20px; }
+  .overlay-actions.secondary, .result-actions.secondary { margin-top: 10px; }
+  .secondary .ghost-btn { padding: 8px 15px; font-size: 12px; }
+  .keys { margin: 18px 0 0; font-size: 12px; line-height: 1.8; opacity: .72; letter-spacing: .03em; }
+  .touch-keys { display: none; margin: 18px 0 0; font-size: 12px; line-height: 1.8; opacity: .72; letter-spacing: .03em; }
+  .credit { margin: 14px 0 0; font-size: 11px; opacity: .45; letter-spacing: .06em; }
+  .link-btn { background: none; border: none; padding: 0 2px; margin: 0; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-shadow: none; }
+  .link-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  /* 触屏控制：仅在无悬停设备（手机/平板）显示，桌面保持键盘操作 */
+  #touchUI { display: none; }
+  .t-btn { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; height: 40px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(10, 16, 26, .42); color: rgba(255, 255, 255, .94); font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: .06em; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); user-select: none; -webkit-user-select: none; touch-action: none; cursor: pointer; }
+  .t-btn:active { background: rgba(255, 255, 255, .24); transform: scale(.96); }
+  #touchLeft { position: absolute; left: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 9px; }
+  #touchLeft .t-btn { width: 92px; height: 46px; font-size: 14px; }
+  #touchRight { position: absolute; right: 12px; bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 9px; align-items: flex-end; }
+  #touchRight .t-btn { width: 54px; padding: 0; }
+  body.wallpaper #touchUI { opacity: 0; visibility: hidden; }
+  body:not(.started) #touchUI { display: none; }
+  #wpExit { display: none; position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 12px; z-index: 8; width: 54px; padding: 0; opacity: .5; }
+  /* 弹层：新手引导与结算 */
+  .modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 10, 18, .6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); overflow-y: auto; transition: opacity .25s ease; }
+  .modal-card { width: min(500px, 100%); max-height: calc(100vh - 24px); overflow-y: auto; margin: auto; background: linear-gradient(180deg, rgba(17, 27, 44, .96), rgba(9, 15, 26, .97)); border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; padding: 22px 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .5); text-align: center; }
+  .modal-eyebrow { margin: 0 0 6px; font-size: 11px; letter-spacing: .22em; color: #ffd166; }
+  .modal-card h2 { margin: 0 0 10px; font-size: 23px; letter-spacing: .04em; }
+  #guide { z-index: 21; }
+  .guide-card { max-width: 420px; }
+  #guideText { margin: 0 auto; max-width: 350px; font-size: 14px; line-height: 1.8; opacity: .9; }
+  .guide-dots { display: flex; justify-content: center; gap: 8px; margin: 16px 0 4px; }
+  .guide-dots span { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+  .guide-dots span.active { background: #ffd166; box-shadow: 0 0 10px rgba(255, 209, 102, .8); }
+  .result-card { width: min(460px, 100%); }
+  .result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; text-align: left; }
+  .result-head h2 { margin: 0 0 4px; font-size: 23px; }
+  .result-date { margin: 0; font-size: 12px; opacity: .72; font-variant-numeric: tabular-nums; }
+  .stars { display: flex; gap: 4px; font-size: 26px; line-height: 1; flex: none; padding-top: 2px; }
+  .stars span { color: rgba(255, 255, 255, .18); transition: color .2s ease, transform .2s ease; }
+  .stars span.on { color: #ffd166; text-shadow: 0 0 12px rgba(255, 209, 102, .65); transform: scale(1.06); }
+  .result-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .result-grid div { display: flex; flex-direction: column; gap: 3px; padding: 9px 6px; border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08); }
+  .result-grid span { font-size: 11px; opacity: .62; letter-spacing: .04em; }
+  .result-grid strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+  .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; min-height: 22px; }
+  .badges .badge-chip { padding: 4px 10px; border-radius: 999px; background: rgba(255, 209, 102, .16); border: 1px solid rgba(255, 209, 102, .4); color: #ffe6a6; font-size: 11px; font-weight: 600; letter-spacing: .04em; font-family: inherit; cursor: pointer; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+  .badges .badge-chip.off { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .5); }
+  .badges .badge-chip:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .new-ach-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+  .new-ach { padding: 5px 12px; border-radius: 999px; background: rgba(255, 209, 102, .24); border: 1px solid rgba(255, 209, 102, .62); color: #fff3d6; font-size: 12px; font-weight: 700; letter-spacing: .03em; }
+  .badge-hint { margin: 6px 0 0; font-size: 10px; line-height: 1.5; opacity: .62; letter-spacing: .03em; }
+  .badge-hint:empty { display: none; }
+  .result-modifier { margin: 10px 0 0; font-size: 12px; letter-spacing: .04em; color: #ffe2a6; opacity: .92; }
+  #postcardPreview { display: block; width: min(232px, 56vw); height: auto; margin: 14px auto 0; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18); box-shadow: 0 14px 34px rgba(0, 0, 0, .42); background: #101a2a; }
+  .result-hint { margin: 10px 0 0; min-height: 16px; font-size: 11px; line-height: 1.6; opacity: .7; word-break: break-all; }
+  /* 弹层：图鉴与车库 */
+  #collection, #garage, #settings { z-index: 24; }
+  .panel-card { width: min(520px, 100%); text-align: left; }
+  .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .panel-head h2 { margin: 0; }
+  .panel-close { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; font-family: inherit; }
+  .panel-close:hover { background: rgba(255, 255, 255, .18); }
+  .panel-close:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .panel-body { display: flex; flex-direction: column; gap: 14px; }
+  .panel-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .panel-section-head h3 { margin: 0; font-size: 14px; letter-spacing: .06em; }
+  .panel-section-head span { font-size: 12px; color: #ffe2a6; font-variant-numeric: tabular-nums; }
+  .panel-hint { margin: -4px 0 8px; font-size: 11px; opacity: .62; }
+  .stamp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .stamp-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); text-align: center; }
+  .stamp-dot { width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .2); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .4); }
+  .stamp-cell strong { font-size: 11px; }
+  .stamp-cell small { font-size: 9px; opacity: .66; line-height: 1.35; }
+  .stamp-cell.lit { border-color: rgba(255, 209, 102, .4); }
+  .stamp-cell.lit small { color: #ffe2a6; opacity: .9; }
+  .landmark-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .landmark-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); font-size: 12px; }
+  .landmark-row .landmark-state { font-size: 10px; opacity: .55; }
+  .landmark-row.lit { border-color: rgba(255, 209, 102, .32); }
+  .landmark-row.lit .landmark-state { color: #ffe2a6; opacity: .95; }
+  .ach-list { display: flex; flex-direction: column; gap: 6px; }
+  .ach-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+  .ach-item > div { min-width: 0; }
+  .ach-item strong { display: block; font-size: 12px; }
+  .ach-item p { margin: 2px 0 0; font-size: 10px; opacity: .66; line-height: 1.45; }
+  .ach-state { flex: none; font-size: 10px; letter-spacing: .04em; color: rgba(255, 255, 255, .45); text-align: right; font-variant-numeric: tabular-nums; }
+  .ach-item.unlocked { border-color: rgba(255, 209, 102, .38); background: rgba(255, 209, 102, .08); }
+  .ach-item.unlocked .ach-state { color: #ffe2a6; }
+  .ach-item.locked { opacity: .72; }
+  .panel-note { margin: 0; font-size: 12px; line-height: 1.6; opacity: .74; }
+  .paint-list { display: flex; flex-direction: column; gap: 8px; }
+  .paint-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+  .paint-item.current { border-color: rgba(255, 209, 102, .5); background: rgba(255, 209, 102, .1); }
+  .paint-item.locked { opacity: .74; }
+  .paint-swatch { flex: none; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; display: grid; grid-template-rows: 1.4fr 1fr; border: 1px solid rgba(255, 255, 255, .22); }
+  .paint-swatch span { display: block; }
+  .paint-info { flex: 1; min-width: 0; }
+  .paint-info strong { display: block; font-size: 13px; }
+  .paint-info small { display: block; margin-top: 3px; font-size: 10px; opacity: .68; line-height: 1.4; }
+  .paint-action { flex: none; }
+  .paint-action button { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .26); background: rgba(255, 255, 255, .1); color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .paint-action button:hover { background: rgba(255, 255, 255, .2); }
+  .paint-action button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .paint-tag { font-size: 11px; color: #ffe2a6; letter-spacing: .04em; }
+  .paint-tag.lock { color: rgba(255, 255, 255, .5); }
+  /* 车库：车型切换与常见车漆色 */
+  .garage-models, .garage-colors { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+  .garage-models .panel-section-head, .garage-colors .panel-section-head, .garage-paint-head { margin-bottom: 0; }
+  .car-model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .car-model-item { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); color: #fff; font-family: inherit; text-align: left; cursor: pointer; }
+  .car-model-item strong { font-size: 13px; }
+  .car-model-item small { font-size: 10px; line-height: 1.45; opacity: .66; }
+  .car-model-tag { margin-top: 2px; font-size: 10px; letter-spacing: .04em; color: rgba(255, 255, 255, .58); }
+  .car-model-item:hover { background: rgba(255, 255, 255, .1); }
+  .car-model-item.on { border-color: rgba(255, 209, 102, .52); background: rgba(255, 209, 102, .1); }
+  .car-model-item.on .car-model-tag { color: #ffe2a6; }
+  .car-model-item:focus-visible, .car-color-item:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .car-color-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .car-color-item { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 8px 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); color: #fff; font-family: inherit; font-size: 11px; cursor: pointer; }
+  .car-color-item:hover { background: rgba(255, 255, 255, .1); }
+  .car-color-item.on { border-color: rgba(255, 209, 102, .52); background: rgba(255, 209, 102, .1); color: #ffe6a6; }
+  .car-color-swatch { width: 100%; height: 26px; border-radius: 8px; overflow: hidden; display: grid; grid-template-rows: 1.4fr 1fr; border: 1px solid rgba(255, 255, 255, .22); }
+  .car-color-swatch span { display: block; }
+  .car-color-name { max-width: 100%; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 车库：自定义贴图 */
+  .garage-skin { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .garage-skin .panel-section-head { margin-bottom: 0; }
+  .car-skin-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+  .car-skin-preview { flex: none; width: 68px; height: 68px; border-radius: 12px; overflow: hidden; border: 1px dashed rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .04); display: flex; align-items: center; justify-content: center; text-align: center; font-size: 9px; line-height: 1.3; color: rgba(255, 255, 255, .58); }
+  .car-skin-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .car-skin-actions { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .car-skin-actions .ghost-btn { padding: 8px 14px; font-size: 12px; }
+  .car-skin-upload { display: inline-flex; align-items: center; cursor: pointer; }
+  .car-skin-hint { flex-basis: 100%; font-size: 10px; line-height: 1.45; opacity: .62; }
+  /* 设置面板：声音开关 */
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+  .setting-row > div { min-width: 0; }
+  .setting-row strong { display: block; font-size: 13px; }
+  .setting-row small { display: block; margin-top: 3px; font-size: 10px; opacity: .68; line-height: 1.45; }
+  .setting-toggle { flex: none; min-width: 68px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .1); color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+  .setting-toggle.on { background: rgba(255, 209, 102, .22); border-color: rgba(255, 209, 102, .6); color: #ffe6a6; }
+  .setting-toggle:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  /* 设置面板：自定义飘落物 */
+  .settings-section { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); }
+  .settings-section .panel-section-head { margin-bottom: 0; }
+  .settings-section .panel-note { font-size: 11px; }
+  .flake-subhead { font-size: 10px; letter-spacing: .08em; opacity: .6; }
+  .flake-current { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+  .flake-thumb { flex: none; width: 42px; height: 42px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .04); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .flake-thumb canvas, .flake-thumb img { width: 34px; height: 34px; object-fit: contain; display: block; }
+  .flake-current-info { min-width: 0; }
+  .flake-current-info strong { display: block; font-size: 12px; }
+  .flake-current-info small { display: block; margin-top: 2px; font-size: 10px; opacity: .68; line-height: 1.4; }
+  .flake-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .flake-preset { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .07); color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .flake-preset canvas { width: 24px; height: 24px; display: block; }
+  .flake-preset.on { background: rgba(255, 209, 102, .24); border-color: rgba(255, 209, 102, .68); color: #ffe6a6; }
+  .flake-preset:focus-visible, .flake-actions .ghost-btn:focus-visible, .flake-draw-actions .ghost-btn:focus-visible, .flake-draw-actions .primary-btn:focus-visible, .flake-swatch:focus-visible, .flake-size:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .flake-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .flake-actions .ghost-btn { padding: 8px 14px; font-size: 12px; }
+  .flake-upload { display: inline-flex; align-items: center; cursor: pointer; }
+  .flake-draw { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); }
+  .flake-draw-board { width: 128px; height: 128px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: repeating-conic-gradient(rgba(255,255,255,.08) 0 25%, rgba(255,255,255,.03) 0 50%) 0 0 / 16px 16px; touch-action: none; cursor: crosshair; }
+  .flake-draw-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .flake-swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); cursor: pointer; padding: 0; }
+  .flake-swatch.on { border-color: #ffe6a6; box-shadow: 0 0 0 2px rgba(255, 209, 102, .45); }
+  .flake-size { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .07); color: #fff; font-family: inherit; font-size: 11px; cursor: pointer; }
+  .flake-size.on { background: rgba(255, 209, 102, .24); border-color: rgba(255, 209, 102, .68); color: #ffe6a6; }
+  .flake-draw-hint { margin: 0; font-size: 10px; opacity: .62; line-height: 1.45; }
+  .flake-draw-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .flake-draw-actions .ghost-btn, .flake-draw-actions .primary-btn { padding: 7px 13px; font-size: 12px; }
+  .t-btn.off { opacity: .55; }
+  /* 拍照模式（P1 B6）：工具栏、风格选择与构图提示 */
+  #photoBar { display: none; position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(640px, calc(100vw - 24px)); z-index: 12; flex-direction: column; align-items: center; gap: 8px; padding: 10px 12px 9px; border-radius: 18px; background: rgba(8, 14, 24, .68); border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: auto; touch-action: manipulation; }
+  body.photo-mode #photoBar { display: flex; }
+  .photo-styles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .photo-style { padding: 7px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .07); color: #fff; font-family: inherit; font-size: 12px; font-weight: 600; letter-spacing: .04em; cursor: pointer; }
+  .photo-style.on { background: rgba(255, 209, 102, .24); border-color: rgba(255, 209, 102, .68); color: #ffe6a6; }
+  .photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .photo-actions .primary-btn, .photo-actions .ghost-btn { padding: 8px 15px; font-size: 12px; }
+  .photo-hint { margin: 0; font-size: 11px; line-height: 1.5; letter-spacing: .02em; opacity: .78; text-align: center; }
+  .photo-style:focus-visible, #photoBar .ghost-btn:focus-visible, #photoBar .primary-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  body.photo-mode #hud, body.photo-mode #hint, body.photo-mode #trip, body.photo-mode #touchUI, body.photo-mode #muteTag, body.photo-mode #offroadTag, body.photo-mode #crashTag, body.photo-mode #toast, body.photo-mode #paused, body.photo-mode #wpExit { opacity: 0; visibility: hidden; pointer-events: none; }
+  body.photo-mode #stage { cursor: grab; }
+  body.photo-mode.photo-grab #stage { cursor: grabbing; }
+  body.low-spec .pill, body.low-spec #trip, body.low-spec #hint, body.low-spec #paused, body.low-spec #muteTag, body.low-spec #offroadTag, body.low-spec #crashTag, body.low-spec #toast, body.low-spec #dailyCard, body.low-spec .t-btn, body.low-spec .modal, body.low-spec #photoBar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  @media (max-width: 420px) {
+    .landmark-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 420px) {
+    .result-grid { grid-template-columns: repeat(2, 1fr); }
+    .modal-card { padding: 18px 14px; }
+    .daily-row strong { font-size: 13px; }
+  }
+  @media (max-height: 720px) {
+    #postcardPreview { width: min(170px, 42vw); margin-top: 10px; }
+    .modal-card { padding: 16px 14px; }
+    .result-grid { margin-top: 10px; }
+    .overlay-actions, .modal-actions, .result-actions { margin-top: 12px; }
+    .keys, .touch-keys { margin-top: 12px; }
+  }
+  @media (hover: none), (pointer: coarse) {
+    #hint, .keys { display: none; }
+    .lead { font-size: 13px; }
+    .touch-keys { display: block; }
+    #paused .desk { display: none; }
+    #touchUI { display: block; position: fixed; inset: 0; z-index: 7; pointer-events: none; transition: opacity .25s ease, visibility .25s ease; }
+    body:not(.started) #touchUI { display: none; }
+    body.result-open #touchUI, body.guide-open #touchUI { display: none; }
+    #offroadTag { bottom: calc(132px + env(safe-area-inset-bottom)); }
+    #crashTag { bottom: calc(170px + env(safe-area-inset-bottom)); }
+    body.wallpaper #wpExit { display: inline-flex; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="今日公路 3D 漫游画面" data-i18n-aria="stage.aria"></canvas>
+
+<div id="hud">
+  <div class="pill"><span class="dot"></span><span id="biomeName">田园 · 麦浪</span></div>
+  <div class="pill"><span id="distText">0.00 km</span><span class="sep">·</span><span id="speedText">86 km/h</span></div>
+</div>
+
+<div id="trip" aria-hidden="true">
+  <div class="trip-top"><span id="tripLabel">今日一程</span><span id="tripStamps">邮戳 0/5</span></div>
+  <div class="trip-bar"><div id="tripFill"></div></div>
+  <div class="trip-meta"><span id="tripProgress">0.00 / 2.20 km</span><span id="tripTime">0:00</span></div>
+</div>
+
+<div id="hint" data-i18n="hint.keys">← → 修正方向　↑ ↓ 调速　C 切换视角　H 隐藏界面　M 静音　空格 暂停</div>
+<div id="muteTag"><span data-i18n="muteTag.text">已静音</span><span class="desk" data-i18n="muteTag.desk"> · M 恢复</span></div>
+<div id="offroadTag" data-i18n="offroadTag">已驶出路面 · 回到公路恢复速度</div>
+<div id="crashTag" data-i18n="crashTag">撞上障碍物 · 打方向绕开</div>
+<div id="paused">
+  <div><span data-i18n="paused.text">已暂停</span><span class="desk" data-i18n="paused.desk"> · 空格继续</span></div>
+  <div id="pausedInfo"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="touchUI">
+  <div id="touchLeft">
+    <button type="button" class="t-btn" id="tUp">加速</button>
+    <button type="button" class="t-btn" id="tDown">减速</button>
+  </div>
+  <div id="touchRight">
+    <button type="button" class="t-btn" id="tPhoto">拍照</button>
+    <button type="button" class="t-btn" id="tCam">视角</button>
+    <button type="button" class="t-btn" id="tRadio">电台</button>
+    <button type="button" class="t-btn" id="tMute">静音</button>
+    <button type="button" class="t-btn" id="tHud">隐藏</button>
+    <button type="button" class="t-btn" id="tPause">暂停</button>
+  </div>
+</div>
+<button type="button" id="wpExit" class="t-btn">退出</button>
+
+<div id="photoBar" role="toolbar" aria-label="拍照模式工具条" data-i18n-aria="photo.aria">
+  <div class="photo-styles" id="photoStyles" role="group"></div>
+  <div class="photo-actions">
+    <button type="button" id="photoPostcardBtn" class="primary-btn" data-i18n="photo.postcard">保存明信片</button>
+    <button type="button" id="photoShotBtn" class="ghost-btn" data-i18n="photo.shot">普通截图</button>
+    <button type="button" id="photoExitBtn" class="ghost-btn" data-i18n="photo.exit">退出拍照</button>
+  </div>
+  <p class="photo-hint" id="photoHint" data-i18n="photo.hint">拖动 360° 环绕 · 上下拖调高度 · 滚轮/双指缩放 · Esc 退出</p>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <p class="eyebrow" id="overlayEyebrow">ROAD OF THE DAY · 每日一程</p>
+    <h1 data-i18n="overlay.h1">今日公路</h1>
+    <p class="lead" id="overlayLead">每天同一条公路，跑完带走一张今天的明信片。穿过田园、隧道、城市、沙漠与雪山，抵达 2.2 km 终点。</p>
+    <div id="dailyCard">
+      <div class="daily-row">
+        <div><span class="daily-k" data-i18n="overlay.date">路线日期</span><strong id="dailyDate">--</strong></div>
+        <div><span class="daily-k" data-i18n="overlay.goal">今日目标</span><strong id="dailyGoal">2.20 km</strong></div>
+        <div><span class="daily-k" data-i18n="overlay.streak">连续打卡</span><strong id="dailyStreak">0 天</strong></div>
+      </div>
+      <div class="daily-row daily-sub">
+        <span id="dailyBest">今日最佳 0.00 km</span>
+        <span id="dailyStamps">邮戳 0/5</span>
+      </div>
+      <p class="road-modifier" id="overlayModifier"></p>
+    </div>
+    <div class="overlay-actions">
+      <button id="startBtn" type="button">开始今日一程</button>
+      <button id="randomBtn" type="button" class="ghost-btn" data-i18n="overlay.random">随机公路 · 自由漫游</button>
+    </div>
+    <div class="overlay-actions secondary">
+      <button id="openCollectionBtn" type="button" class="ghost-btn" data-i18n="overlay.collection">图鉴 · 成就</button>
+      <button id="openGarageBtn" type="button" class="ghost-btn" data-i18n="overlay.garage">车库</button>
+      <button id="openSettingsBtn" type="button" class="ghost-btn" data-i18n="overlay.settings">设置</button>
+    </div>
+    <p class="keys" data-i18n="overlay.keys">← → 修正方向 · ↑ ↓ 调速 · C 切换视角 · H 隐藏界面 · M 静音 · 空格 暂停</p>
+    <p class="touch-keys" data-i18n="overlay.touchKeys">左右拖动屏幕修正方向 · 左下按住加减速 · 右下切换视角 / 静音 / 隐藏 / 暂停</p>
+    <p class="credit"><span data-i18n="credit">Road of the Day · Everwynn</span> · <button id="langBtn" type="button" class="link-btn" aria-label="Switch language">English</button></p>
+  </div>
+</div>
+
+<div id="guide" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle" aria-hidden="true">
+  <div class="modal-card guide-card">
+    <p class="modal-eyebrow" id="guideStep">新手引导 · 1/3</p>
+    <h2 id="guideTitle">修正方向</h2>
+    <p id="guideText"></p>
+    <div class="guide-dots" id="guideDots" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="modal-actions">
+      <button type="button" id="guideSkip" class="ghost-btn">跳过引导</button>
+      <button type="button" id="guideNext" class="primary-btn">下一步</button>
+    </div>
+  </div>
+</div>
+
+<div id="result" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle" aria-hidden="true">
+  <div class="modal-card result-card">
+    <div class="result-head">
+      <div>
+        <p class="modal-eyebrow" id="resultEyebrow">今日一程 · 抵达</p>
+        <h2 id="resultTitle">抵达终点</h2>
+        <p class="result-date" id="resultDate">--</p>
+      </div>
+      <div class="stars" id="resultStars" aria-label="评级" data-i18n-aria="stars.aria"><span>★</span><span>★</span><span>★</span></div>
+    </div>
+    <div class="result-grid">
+      <div><span data-i18n="res.distance">里程</span><strong id="resDistance">2.20 km</strong></div>
+      <div><span data-i18n="res.time">用时</span><strong id="resTime">0:00</strong></div>
+      <div><span data-i18n="res.speed">最高速度</span><strong id="resSpeed">0 km/h</strong></div>
+      <div><span data-i18n="res.hits">碰撞</span><strong id="resHits">0</strong></div>
+      <div><span data-i18n="res.offroad">出界时长</span><strong id="resOffroad">0.0s</strong></div>
+      <div><span data-i18n="res.stamps">邮戳</span><strong id="resStamps">5/5</strong></div>
+    </div>
+    <p class="result-modifier" id="resultModifier"></p>
+    <div class="new-ach-list" id="resNewAch" hidden></div>
+    <div class="badges" id="resBadges"></div>
+    <p class="badge-hint" id="resBadgeHint"></p>
+    <canvas id="postcardPreview" width="648" height="810" aria-label="公路明信片预览" data-i18n-aria="postcardPreview.aria"></canvas>
+    <div class="result-actions">
+      <button type="button" id="savePostcardBtn" class="primary-btn" data-i18n="result.save">保存明信片</button>
+      <button type="button" id="copyLinkBtn" class="ghost-btn" data-i18n="result.copy">复制挑战链接</button>
+      <button type="button" id="shareBtn" class="ghost-btn" data-i18n="result.share" hidden>系统分享</button>
+    </div>
+    <div class="result-actions">
+      <button type="button" id="retryBtn" class="ghost-btn" data-i18n="result.retry">再来一局</button>
+      <button type="button" id="newRoadBtn" class="ghost-btn" data-i18n="result.newRoad">换条路</button>
+      <button type="button" id="roamBtn" class="ghost-btn" data-i18n="result.roam">继续漫游</button>
+    </div>
+    <div class="result-actions secondary">
+      <button type="button" id="resultCollectionBtn" class="ghost-btn" data-i18n="overlay.collection">图鉴 · 成就</button>
+      <button type="button" id="resultGarageBtn" class="ghost-btn" data-i18n="overlay.garage">车库</button>
+      <button type="button" id="resultSettingsBtn" class="ghost-btn" data-i18n="overlay.settings">设置</button>
+    </div>
+    <p class="result-hint" id="resultHint">保存明信片或复制挑战链接，发给朋友跑同一条路。</p>
+  </div>
+</div>
+
+<div id="collection" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="collectionTitle" aria-hidden="true">
+  <div class="modal-card panel-card">
+    <div class="panel-head">
+      <div>
+        <p class="modal-eyebrow" data-i18n="collection.eyebrow">公路图鉴</p>
+        <h2 id="collectionTitle" data-i18n="collection.title">邮戳与成就</h2>
+      </div>
+      <button type="button" id="collectionClose" class="panel-close" aria-label="关闭" data-i18n-aria="panel.close">×</button>
+    </div>
+    <div id="collectionBody" class="panel-body"></div>
+  </div>
+</div>
+
+<div id="garage" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="garageTitle" aria-hidden="true">
+  <div class="modal-card panel-card">
+    <div class="panel-head">
+      <div>
+        <p class="modal-eyebrow" data-i18n="garage.eyebrow">车库</p>
+        <h2 id="garageTitle" data-i18n="garage.title">车辆外观</h2>
+      </div>
+      <button type="button" id="garageClose" class="panel-close" aria-label="关闭" data-i18n-aria="panel.close">×</button>
+    </div>
+    <div id="garageBody" class="panel-body"></div>
+  </div>
+</div>
+
+<div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-hidden="true">
+  <div class="modal-card panel-card">
+    <div class="panel-head">
+      <div>
+        <p class="modal-eyebrow" data-i18n="settings.eyebrow">设置</p>
+        <h2 id="settingsTitle" data-i18n="settings.title">声音、画面与离线</h2>
+      </div>
+      <button type="button" id="settingsClose" class="panel-close" aria-label="关闭" data-i18n-aria="panel.close">×</button>
+    </div>
+    <div id="settingsBody" class="panel-body"></div>
+  </div>
+</div>
+
+<script>/*__APP_JS__*/</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "road-of-the-day",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "无尽公路漫游 · 单 HTML 原型（Three.js 低多边形 + 程序生成 5 个风景带）",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}
