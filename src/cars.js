@@ -21,17 +21,15 @@ export function worldFaceUVs(w, h, d) {
   ];
 }
 
-// 将部件分为可合批的组：车轮各自独立（需随车速滚动）、地面光束独立（受天气控制），
+// 将部件分为可合批的组：车轮各自独立（需随车速滚动），
 // 其余静态部件按「容器 + 材质」合并为少量网格，大幅减少每帧 draw call
 export function groupCarParts(parts = []) {
   const merged = [];
   const byKey = new Map();
   const wheels = [];
-  const beam = [];
   for (const p of Array.isArray(parts) ? parts : []) {
     if (!p) continue;
     if (p.tag === 'wheel') { wheels.push(p); continue; }
-    if (p.tag === 'beam' || p.m === 'beam') { beam.push(p); continue; }
     const group = p.tag === 'rack' ? 'rack' : 'body';
     const key = `${group}:${p.m}`;
     let bucket = byKey.get(key);
@@ -42,7 +40,7 @@ export function groupCarParts(parts = []) {
     }
     bucket.parts.push(p);
   }
-  return { merged, wheels, beam };
+  return { merged, wheels };
 }
 
 // 轮子统一为圆柱：构建时对 wheel 几何绕 Z 旋转 90° 让轮轴沿 x，之后可直接绕 x 滚动
@@ -73,16 +71,12 @@ function roofRack(y, z, boxY, boxH, width = 1.34, railX = 0.62) {
   return parts;
 }
 
-// 前大灯本体（常显，head 材质）与地面光束（仅黄昏/雨天，beam 材质）拆成独立部件
-function headAndBeam(lampGeo, x, y, z, lampR) {
+// 前大灯本体（常显，head 材质）；左右灯位同时作为聚光灯与地面光池的安装点
+function headLamps(lampGeo, x, y, z, lampR) {
   const lamp = (sx) => ({
     g: lampGeo, m: 'head', p: [sx * x, y, z], tag: 'head', ...(lampR ? { r: lampR } : {}),
   });
-  return [
-    lamp(-1),
-    lamp(1),
-    { g: ['plane', 4.2, 9], m: 'beam', p: [0, 0.07, -6.2], r: [-Math.PI / 2, 0, 0], tag: 'beam' },
-  ];
+  return [lamp(-1), lamp(1)];
 }
 
 function archParts(xs, zs, y, len, width = 0.1, height = 0.14) {
@@ -122,8 +116,10 @@ export const CAR_MODEL_DEFS = [
     height: 1.42,
     wheelRadius: 0.37,
     pivotY: 1.35,
-    shadow: [1.5, 2.9],
+    shadow: [1.5, 2.4],
     skinRepeat: { body: [0.55, 0.55], roof: [0.6, 0.6] },
+    // 车灯：灯位由 head 部件决定，射程/光池按轿车中等水平
+    lights: { range: 38, angle: 0.46, poolLength: 16, nearWidth: 2.0, farWidth: 8.6, intensity: 1.0 },
     parts: [
       // 三厢车身：主体 + 引擎盖 + 后备箱
       { g: ['box', 1.9, 0.5, 4.5], m: 'body', p: [0, 0.62, 0] },
@@ -153,7 +149,7 @@ export const CAR_MODEL_DEFS = [
       ...wheelParts([-0.86, 0.86], [-1.42, 1.38], 0.37, 0.26),
       ...archParts([-0.97, 0.97], [-1.42, 1.38], 0.72, 0.96),
       ...roofRack(1.44, 0.31, 1.62, 0.24, 1.34, 0.62),
-      ...headAndBeam(['box', 0.4, 0.14, 0.06], 0.63, 0.7, -2.26),
+      ...headLamps(['box', 0.4, 0.14, 0.06], 0.63, 0.7, -2.26),
     ],
   },
   {
@@ -161,8 +157,10 @@ export const CAR_MODEL_DEFS = [
     height: 1.83,
     wheelRadius: 0.44,
     pivotY: 1.58,
-    shadow: [1.58, 3.0],
+    shadow: [1.58, 2.42],
     skinRepeat: { body: [0.52, 0.52], roof: [0.56, 0.56] },
+    // SUV 灯位更高，照射更远、光池更长更宽
+    lights: { range: 44, angle: 0.44, poolLength: 18, nearWidth: 2.2, farWidth: 9.4, intensity: 1.07 },
     parts: [
       // 高车身 + 引擎盖 + 下包围
       { g: ['box', 2.0, 0.58, 4.45], m: 'body', p: [0, 0.88, 0] },
@@ -191,7 +189,7 @@ export const CAR_MODEL_DEFS = [
       ...wheelParts([-0.88, 0.88], [-1.42, 1.42], 0.44, 0.3),
       ...archParts([-1.04, 1.04], [-1.42, 1.42], 0.86, 1.08, 0.12, 0.18),
       ...roofRack(1.84, 0.3, 2.02, 0.26, 1.4, 0.68),
-      ...headAndBeam(['box', 0.38, 0.16, 0.06], 0.72, 0.96, -2.26),
+      ...headLamps(['box', 0.38, 0.16, 0.06], 0.72, 0.96, -2.26),
     ],
   },
   {
@@ -199,8 +197,10 @@ export const CAR_MODEL_DEFS = [
     height: 1.16,
     wheelRadius: 0.34,
     pivotY: 1.15,
-    shadow: [1.55, 3.05],
+    shadow: [1.55, 2.4],
     skinRepeat: { body: [0.58, 0.58], roof: [0.66, 0.66] },
+    // 跑车灯位最低趴：射程最短，但光束更宽更扁
+    lights: { range: 32, angle: 0.5, poolLength: 13.5, nearWidth: 2.1, farWidth: 9.0, intensity: 0.95 },
     parts: [
       // 低趴楔形车身：长引擎盖 + 后甲板
       { g: ['box', 1.96, 0.36, 4.55], m: 'body', p: [0, 0.5, 0] },
@@ -235,7 +235,7 @@ export const CAR_MODEL_DEFS = [
       ...wheelParts([-0.88, 0.88], [-1.48, 1.44], 0.34, 0.3),
       ...archParts([-1.02, 1.02], [-1.48, 1.44], 0.67, 0.92, 0.09, 0.12),
       ...roofRack(1.16, 0.84, 1.33, 0.16, 1.16, 0.56),
-      ...headAndBeam(['box', 0.46, 0.09, 0.06], 0.62, 0.64, -2.27),
+      ...headLamps(['box', 0.46, 0.09, 0.06], 0.62, 0.64, -2.27),
     ],
   },
   {
@@ -243,8 +243,10 @@ export const CAR_MODEL_DEFS = [
     height: 1.98,
     wheelRadius: 0.46,
     pivotY: 1.68,
-    shadow: [1.6, 2.9],
+    shadow: [1.6, 2.35],
     skinRepeat: { body: [0.5, 0.5], roof: [0.54, 0.54] },
+    // 越野车圆灯位置最高：射程最远、光池最长、亮度最高
+    lights: { range: 46, angle: 0.48, poolLength: 19, nearWidth: 2.4, farWidth: 9.6, intensity: 1.12 },
     parts: [
       // 高离地车身 + 引擎盖
       { g: ['box', 2.0, 0.62, 4.15], m: 'body', p: [0, 1.0, 0] },
@@ -282,7 +284,7 @@ export const CAR_MODEL_DEFS = [
       ...wheelParts([-0.9, 0.9], [-1.32, 1.3], 0.46, 0.34),
       ...archParts([-1.06, 1.06], [-1.32, 1.3], 0.88, 1.16, 0.12, 0.18),
       ...roofRack(1.97, 0.22, 2.16, 0.26, 1.46, 0.7),
-      ...headAndBeam(['cyl', 0.14, 0.14, 0.07, 10], 0.66, 1.06, -2.11, [Math.PI / 2, 0, 0]),
+      ...headLamps(['cyl', 0.14, 0.14, 0.07, 10], 0.66, 1.06, -2.11, [Math.PI / 2, 0, 0]),
     ],
   },
 ];

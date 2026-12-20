@@ -53,6 +53,9 @@ test('车型部件结构完整：四轮、双尾灯、双前灯、可贴图车�
     }
     assert.ok(def.pivotY > 1 && def.pivotY < 2, `${def.id} 拍照枢轴高度`);
     assert.ok(def.height > 1, `${def.id} 车高`);
+    // 车底阴影应落在车身范围内，不要向前多盖住大灯前的路面
+    assert.ok(Array.isArray(def.shadow) && def.shadow[0] > 1 && def.shadow[0] < 2, `${def.id} 阴影宽度`);
+    assert.ok(def.shadow[1] <= 2.45, `${def.id} 车底阴影探出车身`);
     assert.ok(def.wheelRadius > 0.25 && def.wheelRadius < 0.6, `${def.id} 轮径`);
     for (const part of ['body', 'roof']) {
       const r = def.skinRepeat[part];
@@ -79,11 +82,11 @@ test('四款车型具备完整汽车细节：常显大灯/格栅/保险杠/后�
       assert.equal(h.m, 'head', `${def.id} 前大灯应使用 head 材质`);
       assert.ok(h.p[2] < -1, `${def.id} 前大灯应在车头`);
     }
-    // 前大灯本体常显；地面光束单独作为天气部件，二者不能混在同一 tag
-    const beams = def.parts.filter((p) => p.m === 'beam' || p.tag === 'beam');
-    assert.equal(beams.length, 1, `${def.id} 光束部件数量`);
-    assert.equal(beams[0].tag, 'beam');
-    assert.equal(beams[0].m, 'beam');
+    // 光束改由 headlights.js 聚光灯 + 动态光池按车型生成，不再混进静态车体部件
+    assert.ok(
+      def.parts.every((p) => p.tag !== 'beam' && p.m !== 'beam'),
+      `${def.id} 不应再包含静态 beam 部件`,
+    );
     assert.ok(byTag('grille').length >= 1, `${def.id} 缺少前格栅`);
     assert.ok(byTag('bumper').length >= 2, `${def.id} 缺少前后保险杠`);
     assert.equal(byTag('mirror').length, 2, `${def.id} 需要左右后视镜`);
@@ -101,19 +104,17 @@ test('四款车型具备完整汽车细节：常显大灯/格栅/保险杠/后�
   assert.ok(getCarModel('offroad').parts.some((p) => p.tag === 'spare'), '越野车保留外挂备胎');
 });
 
-test('groupCarParts 按容器+材质合批：静态件合并、车轮/光束/行李架独立，整车 draw call 大幅减少', () => {
+test('groupCarParts 按容器+材质合批：静态件合并、车轮/行李架独立，整车 draw call 大幅减少', () => {
   for (const id of CAR_MODELS) {
     const def = getCarModel(id);
     const grouped = groupCarParts(def.parts);
     // 所有部件恰好归类一次，不丢件
     const total = grouped.merged.reduce((n, b) => n + b.parts.length, 0)
-      + grouped.wheels.length + grouped.beam.length;
+      + grouped.wheels.length;
     assert.equal(total, def.parts.length, `${id} 合批分组丢件`);
-    // 车轮 4 只保持独立（需随车速滚动），地面光束独立（受天气控制）
+    // 车轮 4 只保持独立（需随车速滚动）
     assert.equal(grouped.wheels.length, 4, `${id} 车轮应保持 4 个独立部件`);
     assert.ok(grouped.wheels.every((p) => p.tag === 'wheel'), `${id} 车轮桶混入非车轮`);
-    assert.equal(grouped.beam.length, 1, `${id} 光束应单独 1 件`);
-    assert.equal(grouped.beam[0].tag, 'beam');
     // 每个合并桶只含同一容器、同一材质，且桶名唯一
     const keys = new Set();
     for (const b of grouped.merged) {
@@ -125,13 +126,11 @@ test('groupCarParts 按容器+材质合批：静态件合并、车轮/光束/行
       for (const p of b.parts) {
         assert.equal(p.m, b.material, `${id} 桶内材质不一致`);
         assert.notEqual(p.tag, 'wheel', `${id} 车轮不应进合并桶`);
-        assert.notEqual(p.tag, 'beam', `${id} 光束不应进合并桶`);
-        assert.notEqual(p.m, 'beam', `${id} 光束材质不应进合并桶`);
         assert.equal(b.group === 'rack', p.tag === 'rack', `${id} 行李架与车身混桶`);
       }
     }
     // 静态车身按材质合并后桶数 = 实际用到的材质种类（远少于 40+ 个独立部件）
-    const bodyParts = def.parts.filter((p) => p.tag !== 'wheel' && p.tag !== 'beam' && p.tag !== 'rack' && p.m !== 'beam');
+    const bodyParts = def.parts.filter((p) => p.tag !== 'wheel' && p.tag !== 'rack');
     const bodyBuckets = grouped.merged.filter((b) => b.group === 'body');
     assert.equal(
       bodyBuckets.length,
@@ -139,13 +138,13 @@ test('groupCarParts 按容器+材质合批：静态件合并、车轮/光束/行
       `${id} 车身应按材质各合并为一桶`,
     );
     assert.ok(bodyBuckets.length <= 9, `${id} 车身材质桶过多: ${bodyBuckets.length}`);
-    // 整车 draw call 估算：合并桶 + 车轮（轮胎 + 轮毂 2 个）+ 光束，须 ≤ 18
-    const drawCalls = grouped.merged.length + grouped.wheels.length * 2 + grouped.beam.length;
+    // 整车 draw call 估算：合并桶 + 车轮（轮胎 + 轮毂 2 个），须 ≤ 18
+    const drawCalls = grouped.merged.length + grouped.wheels.length * 2;
     assert.ok(drawCalls <= 18, `${id} 合批后整车 draw call 应 ≤ 18，实际 ${drawCalls}`);
   }
   // 空/非法输入安全
-  assert.deepEqual(groupCarParts([]), { merged: [], wheels: [], beam: [] });
-  assert.deepEqual(groupCarParts(null), { merged: [], wheels: [], beam: [] });
+  assert.deepEqual(groupCarParts([]), { merged: [], wheels: [] });
+  assert.deepEqual(groupCarParts(null), { merged: [], wheels: [] });
 });
 
 test('worldFaceUVs 按真实长宽高给出六面 UV 尺度，避免一张图整面拉伸', () => {

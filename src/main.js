@@ -35,6 +35,10 @@ import {
 import {
   CAR_MODELS, getCarModel, normalizeCarModel, worldFaceUVs, groupCarParts,
 } from './cars.js';
+import {
+  LIGHT_TUNING, headlightsOn, headlightSpec, poolHalfWidth, poolRowDistances, poolAlpha, spotIntensity,
+  beamVolumeSpec, beamVolumeAlpha, beamVolumeShown,
+} from './headlights.js';
 
 const audio = createAudio();
 
@@ -468,15 +472,226 @@ const paintMats = {
   trim: new THREE.MeshLambertMaterial({ color: 0x30343c }),
   rim: new THREE.MeshLambertMaterial({ color: 0xc7ced8 }),
   plate: new THREE.MeshLambertMaterial({ color: 0xe8edf2 }),
-  beam: new THREE.MeshBasicMaterial({ color: 0xffe6a8, transparent: true, opacity: 0.16, depthWrite: false }),
 };
 // 内置车型：按部件表动态构建车体（纯外观，不改碰撞盒与车速）
 const carModelRoot = new THREE.Group();
 const carRack = new THREE.Group();
+// 车灯骨架独立挂在 scene 上：车头视角隐藏车身时，聚光灯仍能照亮前路
 const carLights = new THREE.Group();
 let wheels = [];
-car.add(carModelRoot, carRack, carLights);
-scene.add(car);
+car.add(carModelRoot, carRack);
+scene.add(car, carLights);
+
+// ---------- 车灯：真实聚光灯 ×2 + 沿路渐隐光池 ----------
+const BEAM_Y = 0.08;
+let activeLightSpec = null;
+let spotLights = [];
+let beamVolumes = [];
+let beamFade = 0;
+
+// 光池贴图：白色 + alpha 遮罩，形状由 poolAlpha 决定（近亮远暗、边缘羽化、双灯热区）
+function makeBeamTexture() {
+  const W = 96;
+  const H = 192;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const data = img.data;
+  for (let py = 0; py < H; py++) {
+    const u = 1 - py / (H - 1);
+    for (let px = 0; px < W; px++) {
+      const v = px / (W - 1);
+      const o = (py * W + px) * 4;
+      data[o] = 255;
+      data[o + 1] = 255;
+      data[o + 2] = 255;
+      data[o + 3] = Math.round(poolAlpha(u, v) * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+
+function makeBeamPoolGeometry(rows) {
+  const count = rows + 1;
+  const pos = new Float32Array(count * 2 * 3);
+  const uv = new Float32Array(count * 2 * 2);
+  const index = [];
+  for (let i = 0; i < count; i++) {
+    const u = i / rows;
+    uv[(i * 2) * 2] = 0;
+    uv[(i * 2) * 2 + 1] = u;
+    uv[(i * 2 + 1) * 2] = 1;
+    uv[(i * 2 + 1) * 2 + 1] = u;
+    if (i < rows) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      index.push(a, b, c, b, d, c);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  return geo;
+}
+
+const beamPool = new THREE.Mesh(
+  makeBeamPoolGeometry(LIGHT_TUNING.rows),
+  new THREE.MeshBasicMaterial({
+    map: makeBeamTexture(),
+    color: LIGHT_TUNING.poolColor,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  }),
+);
+beamPool.frustumCulled = false;
+beamPool.renderOrder = 2;
+beamPool.visible = false;
+scene.add(beamPool);
+
+// 体积光束：两盏大灯各一支加色渐隐光锥，把灯源与近端地面光池在暗场里连起来
+function makeBeamVolumeTexture() {
+  const W = 8;
+  const H = 128;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const data = img.data;
+  for (let py = 0; py < H; py++) {
+    // 画布顶部对应 uv v=1（灯口，t=0），底部对应远端（t=1）
+    const a = Math.round(beamVolumeAlpha(py / (H - 1)) * 255);
+    for (let px = 0; px < W; px++) {
+      const o = (py * W + px) * 4;
+      data[o] = 255;
+      data[o + 1] = 255;
+      data[o + 2] = 255;
+      data[o + 3] = a;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  return tex;
+}
+
+const beamVolumeMat = new THREE.MeshBasicMaterial({
+  map: makeBeamVolumeTexture(),
+  color: LIGHT_TUNING.poolColor,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  fog: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+});
+
+// 锥尖在灯口、沿 -Z 张开的渐变光锥；uv 纵向重写为 v=1 灯口 → v=0 远端
+function makeBeamVolumeGeometry(vol) {
+  const geo = new THREE.CylinderGeometry(vol.startRadius, vol.endRadius, vol.length, 12, 4, true);
+  geo.translate(0, -vol.length / 2, 0);
+  const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.min(1, Math.max(0, -pos.getY(i) / vol.length));
+    uv.setY(i, 1 - t);
+  }
+  geo.rotateX(Math.PI / 2);
+  return geo;
+}
+
+// 按车型灯位重建两盏聚光灯（常驻场景，低配 / 关灯只调强度，避免切换时重编译着色器）
+function applyCarLights(def) {
+  activeLightSpec = headlightSpec(def);
+  spotLights = [];
+  beamVolumes = [];
+  const vol = beamVolumeSpec(activeLightSpec, false);
+  for (const lamp of activeLightSpec.lamps) {
+    const spot = new THREE.SpotLight(
+      activeLightSpec.color, 0, activeLightSpec.range,
+      activeLightSpec.angle, activeLightSpec.penumbra, activeLightSpec.decay,
+    );
+    spot.position.set(lamp.x, lamp.y, lamp.z);
+    spot.target.position.set(lamp.x * 0.6, activeLightSpec.target.y, activeLightSpec.target.z);
+    carLights.add(spot, spot.target);
+    spotLights.push(spot);
+    if (vol) {
+      const cone = new THREE.Mesh(makeBeamVolumeGeometry(vol), beamVolumeMat);
+      cone.position.set(lamp.x, lamp.y, lamp.z);
+      const dir = new THREE.Vector3(
+        lamp.x * 0.6 - lamp.x,
+        activeLightSpec.target.y - lamp.y,
+        activeLightSpec.target.z - lamp.z,
+      ).normalize();
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, -1), dir);
+      cone.frustumCulled = false;
+      cone.renderOrder = 3;
+      cone.visible = false;
+      carLights.add(cone);
+      beamVolumes.push(cone);
+    }
+  }
+}
+
+// 沿道路中心线逐行摆放光池顶点：贴合弯道并跟随车道，不产生矩形硬边
+function layoutBeamPool() {
+  const spec = activeLightSpec;
+  if (!spec) return;
+  const rows = poolRowDistances(spec);
+  const pos = beamPool.geometry.attributes.position;
+  const base = state.dist;
+  const lane = state.lane;
+  for (let i = 0; i < rows.length; i++) {
+    const d = rows[i];
+    const cx = centerX(base + d) + lane;
+    const half = poolHalfWidth(i / (rows.length - 1), spec);
+    pos.setXYZ(i * 2, cx - half, BEAM_Y, -d);
+    pos.setXYZ(i * 2 + 1, cx + half, BEAM_Y, -d);
+  }
+  pos.needsUpdate = true;
+}
+
+// 每帧车灯：开关条件 + 平滑淡入淡出 + 聚光灯强度 + 光池透明度
+function updateHeadlights(dt) {
+  const want = headlightsOn(state.weather, state.biomeType) ? 1 : 0;
+  beamFade += (want - beamFade) * Math.min(1, dt * LIGHT_TUNING.fadeSpeed);
+  if (Math.abs(want - beamFade) < 0.002) beamFade = want;
+  const spec = activeLightSpec;
+  if (!spec) return;
+  const intensity = spotIntensity(spec, beamFade, lowSpecEnabled);
+  for (const spot of spotLights) spot.intensity = intensity;
+  const show = beamFade > 0.002;
+  beamPool.visible = show;
+  beamPool.material.opacity = spec.pool.peakAlpha * beamFade;
+  if (show) layoutBeamPool();
+  // 体积光束只在开灯、非低配且非第一人称时显示（低配只留贴花，第一人称看不到灯头且避免灰雾遮挡）
+  const vol = beamVolumeSpec(spec, lowSpecEnabled);
+  beamVolumeMat.opacity = vol ? vol.opacity * beamFade : 0;
+  const firstPerson = state.camMode === 1 && !state.photoMode;
+  const showVolume = show && Boolean(vol) && beamVolumeShown(lowSpecEnabled, firstPerson);
+  for (const mesh of beamVolumes) mesh.visible = showVolume;
+}
 
 // 梯形棱柱：底面（y=0）长 bottomD，顶面（y=h）长 topD 且中心偏移 offsetZ；
 // 用于座舱玻璃，让前挡风与后窗形成真实斜率而不是方盒
@@ -570,6 +785,8 @@ function disposeCarModel() {
     }
   }
   wheels = [];
+  spotLights = [];
+  beamVolumes = [];
 }
 
 // 把同材质的静态部件合并成一个网格：逐件生成几何 → 贴图 UV → 归一为非索引并烘入位置/旋转 → 一次 merge
@@ -627,11 +844,6 @@ function buildCarModel(modelId) {
     carModelRoot.add(mesh);
     wheels.push(mesh);
   }
-  // 地面光束独立挂到 carLights，由天气控制显隐
-  for (const spec of grouped.beam) {
-    const mesh = buildMergedCarMesh([spec], spec.m);
-    if (mesh) carLights.add(mesh);
-  }
   carShadow.scale.set(def.shadow[0], def.shadow[1], 1);
   return def;
 }
@@ -640,7 +852,7 @@ function buildCarModel(modelId) {
 function applyCarModel() {
   const def = buildCarModel(profile.carModel);
   applyPaint(effectivePaintId());
-  carLights.visible = state.weather === 'dusk' || state.weather === 'rain';
+  applyCarLights(def);
   return def;
 }
 
@@ -2641,6 +2853,9 @@ function poseCarAndCamera(dt) {
   car.rotation.y = -Math.atan(slope);
   car.rotation.z = -state.steer * 0.045 + Math.sin(state.time * 31) * 0.018 * bump;
   car.rotation.x = 0.01 * Math.sin(state.time * 7) + Math.sin(state.time * 37) * 0.012 * bump;
+  // 灯光骨架与车身同姿态（独立于 car，车头视角隐藏车身也不影响照明）
+  carLights.position.copy(car.position);
+  carLights.rotation.copy(car.rotation);
 
   // 相机
   const portrait = camera.aspect < 0.8;
@@ -2853,6 +3068,7 @@ function tick(now) {
     stepPhotoBackdrop();
   }
   syncWeatherFx();
+  updateHeadlights(dt);
   updateWeather(dt);
   audio.update(dt, { speed: state.speed, biome: state.biomeType, paused: !active });
   renderer.render(scene, camera);
@@ -2940,6 +3156,19 @@ window.__road = {
         height: Number(state.photoView.height.toFixed(3)),
       },
       lowSpec: lowSpecEnabled,
+      headlights: {
+        on: headlightsOn(state.weather, state.biomeType),
+        fade: Number(beamFade.toFixed(3)),
+        intensity: Number((spotLights[0] ? spotLights[0].intensity : 0).toFixed(1)),
+        spots: spotLights.length,
+        poolVisible: beamPool.visible,
+        poolOpacity: Number(beamPool.material.opacity.toFixed(3)),
+        volumeVisible: beamVolumes.length > 0 && beamVolumes[0].visible,
+        volumeOpacity: Number(beamVolumeMat.opacity.toFixed(3)),
+        range: activeLightSpec ? activeLightSpec.range : 0,
+        poolLength: activeLightSpec ? activeLightSpec.pool.length : 0,
+        lampHeight: activeLightSpec ? activeLightSpec.lampHeight : 0,
+      },
       pixelRatio: Number(renderer.getPixelRatio().toFixed(2)),
       rainCount: activeRainCount,
       snowCount: activeSnowCount,
