@@ -14,7 +14,8 @@ const result = await build({
   write: false,
 });
 
-const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+// 包装成可延迟启动的函数：模板首屏先绘制加载画面，再在下一帧后调用 __roadBoot()
+const js = `window.__roadBoot=function(){${result.outputFiles[0].text}};`.replace(/<\/script/gi, '<\\/script');
 const template = await readFile(path.join(root, 'src/index.template.html'), 'utf8');
 if (!template.includes('/*__APP_JS__*/')) {
   throw new Error('template missing /*__APP_JS__*/ placeholder');

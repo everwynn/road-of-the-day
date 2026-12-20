@@ -46,6 +46,7 @@ import {
   EXHAUST_TUNING, exhaustTips, exhaustIntensity, exhaustSpawnInterval,
 } from './exhaust.js';
 import { driverViewSpec, cockpitParts } from './driveview.js';
+import { ATTRACT_TUNING, attractStep } from './attract.js';
 
 const audio = createAudio();
 
@@ -3251,10 +3252,7 @@ function update(dt) {
   }
 
   // 路段滚动与回收
-  for (const c of chunks) {
-    c.group.position.z = -(c.startS - dist);
-    if (c.startS < dist - 30) rebuildChunk(c, c.startS + CHUNK_COUNT * CHUNK_LEN);
-  }
+  scrollChunks(dist);
 
   // 天空 / 雾 / 光照过渡：看前方 6m 所在的路段
   const sec = sectionAt(dist + 6);
@@ -3267,7 +3265,26 @@ function update(dt) {
   poseCarAndCamera(dt);
   updateFinishGate();
 
-  // 云缓慢后退并回收
+  advanceClouds(dt);
+  tickHud(dt);
+
+  // 抵达终点：完成结算（先摆好相机与终点门，再同步截图）
+  if (state.finishing) {
+    state.finishing = false;
+    finishRun();
+  }
+}
+
+// 路段块跟随里程滚动，后方驶过的块回收到最前方重建
+function scrollChunks(dist) {
+  for (const c of chunks) {
+    c.group.position.z = -(c.startS - dist);
+    if (c.startS < dist - 30) rebuildChunk(c, c.startS + CHUNK_COUNT * CHUNK_LEN);
+  }
+}
+
+// 云缓慢后退并回收
+function advanceClouds(dt) {
   for (const sp of clouds) {
     const p = sp.position;
     p.z += state.speed * dt * 0.35;
@@ -3282,23 +3299,44 @@ function update(dt) {
       p.x = -320;
     }
   }
+}
 
-  // HUD（约每 0.12s 刷新一次 DOM）
+// HUD（约每 0.12s 刷新一次 DOM）
+function tickHud(dt) {
   state.hudTimer += dt;
   if (state.hudTimer > 0.12) {
     state.hudTimer = 0;
     refreshHud();
   }
+}
 
-  // 抵达终点：完成结算（先摆好相机与终点门，再同步截图）
-  if (state.finishing) {
-    state.finishing = false;
-    finishRun();
-  }
+// ---------- 开始页动态巡航（attract mode） ----------
+// 未点开始前也让车沿公路匀速前进、轻微摆动车道并滚动世界：背景保持动态
+function updateAttract(dt) {
+  state.time += dt;
+  const step = attractStep(state.dist, state.time, dt);
+  state.dist = step.dist;
+  state.lane = step.lane;
+  state.steer = step.steer;
+  state.speed = ATTRACT_TUNING.speed;
+  const dist = state.dist;
+
+  scrollChunks(dist);
+  const sec = sectionAt(dist + 6);
+  state.biomeType = sec.type;
+  approachPalette(weatherTarget(sec.type), dt);
+
+  state.wheelSpin -= (state.speed / 0.37) * dt;
+  for (const w of wheels) w.rotation.x = state.wheelSpin;
+  poseCarAndCamera(dt);
+
+  advanceClouds(dt);
+  tickHud(dt);
 }
 
 // ---------- 主循环 ----------
 let lastT = 0;
+let bootReady = false;
 let frames = 0;
 let fpsElapsed = 0;
 function tick(now) {
@@ -3306,8 +3344,12 @@ function tick(now) {
   lastT = now;
   const dt = Math.min(Math.max(rawDt, 0), 0.05);
   const active = state.started && !state.paused && !state.finished && !state.guideOpen && !state.photoMode;
+  const attract = !state.started && !state.photoMode && !state.guideOpen && !state.resultOpen;
   if (active) {
     update(dt);
+    updateExhaust(dt);
+  } else if (attract) {
+    updateAttract(dt);
     updateExhaust(dt);
   } else if (state.photoMode) {
     poseCarAndCamera(dt);
@@ -3317,11 +3359,16 @@ function tick(now) {
   updateHeadlights(dt);
   updateBrakes(dt);
   // 尾气只在运行中显示（暂停/拍照/结算冻结画面时不显示定格粒子），并按画布像素高度换算点精灵粒径
-  exhaustPoints.visible = active && !lowSpecEnabled && exhaustParticles.length > 0;
+  exhaustPoints.visible = (active || attract) && !lowSpecEnabled && exhaustParticles.length > 0;
   exhaustMat.uniforms.uHeight.value = renderer.domElement.height;
   updateWeather(dt);
   audio.update(dt, { speed: state.speed, biome: state.biomeType, paused: !active });
   renderer.render(scene, camera);
+  // 首帧渲染完成后淡出启动画面，露出已就绪的 3D 场景与开始页
+  if (!bootReady) {
+    bootReady = true;
+    document.body.classList.add('ready');
+  }
 
   frames++;
   fpsElapsed += rawDt;

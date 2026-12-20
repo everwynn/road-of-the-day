@@ -20,6 +20,22 @@
   body { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif; color: #fff; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  /* 首屏加载画面：不透明背景盖住尚未初始化的默认 UI，待首帧渲染完成后淡出 */
+  #boot { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(1100px 640px at 50% 36%, #172a45 0%, #0c1626 52%, #070d17 100%); transition: opacity .5s ease, visibility .5s ease; }
+  body.ready #boot { opacity: 0; visibility: hidden; pointer-events: none; }
+  .boot-card { max-width: 340px; text-align: center; text-shadow: 0 2px 18px rgba(0, 20, 40, .45); }
+  .boot-eyebrow { margin: 0; font-size: 11px; letter-spacing: .3em; text-indent: .3em; opacity: .72; }
+  .boot-title { margin: 10px 0 8px; font-size: clamp(34px, 7vw, 52px); font-weight: 800; letter-spacing: .14em; text-indent: .14em; line-height: 1.15; }
+  .boot-sub { margin: 0; font-size: 13px; letter-spacing: .08em; opacity: .82; }
+  .boot-dashes { display: flex; justify-content: center; gap: 9px; margin: 24px 0 12px; }
+  .boot-dashes span { width: 16px; height: 4px; border-radius: 999px; background: #ffd166; opacity: .3; animation: boot-dash 1.1s ease-in-out infinite; }
+  .boot-dashes span:nth-child(2) { animation-delay: .16s; }
+  .boot-dashes span:nth-child(3) { animation-delay: .32s; }
+  @keyframes boot-dash { 0%, 100% { opacity: .22; transform: translateX(-4px); } 50% { opacity: 1; transform: translateX(4px); } }
+  .boot-bar { width: 150px; height: 3px; margin: 0 auto; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+  .boot-bar i { display: block; width: 42%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(255, 209, 102, 0), #ffd166, rgba(255, 209, 102, 0)); animation: boot-slide 1.2s linear infinite; }
+  @keyframes boot-slide { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+  @media (prefers-reduced-motion: reduce) { .boot-dashes span, .boot-bar i { animation: none; } .boot-dashes span { opacity: .8; } }
   body.wallpaper #stage { cursor: none; }
   #hud { position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none; z-index: 5; font-size: 13px; letter-spacing: .02em; transition: opacity .4s ease; }
   .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 13px; border-radius: 999px; background: rgba(10, 16, 26, .42); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -283,6 +299,17 @@
 </style>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite">
+  <div class="boot-card">
+    <p class="boot-eyebrow">ROAD OF THE DAY · 每日一程</p>
+    <p class="boot-title" data-i18n="overlay.h1">今日公路</p>
+    <p class="boot-sub" data-i18n="boot.loading">正在铺设今天的公路…</p>
+    <div class="boot-dashes" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="boot-bar" aria-hidden="true"><i></i></div>
+    <noscript><p class="boot-sub">需要启用 JavaScript 才能运行 3D 公路。</p></noscript>
+  </div>
+</div>
+
 <canvas id="stage" aria-label="今日公路 3D 漫游画面" data-i18n-aria="stage.aria"></canvas>
 
 <div id="hud">
@@ -459,5 +486,21 @@
 </div>
 
 <script>/*__APP_JS__*/</script>
+<script>
+(function () {
+  var booted = false;
+  function boot() {
+    if (booted) return;
+    booted = true;
+    if (typeof window.__roadBoot === 'function') window.__roadBoot();
+  }
+  // 先让浏览器把加载画面画出来，再执行体量较大的 3D 初始化，避免首访期间黑屏
+  if (typeof window.requestAnimationFrame === 'function') {
+    window.requestAnimationFrame(function () { window.setTimeout(boot, 0); });
+  } else {
+    window.setTimeout(boot, 0);
+  }
+})();
+</script>
 </body>
 </html>
